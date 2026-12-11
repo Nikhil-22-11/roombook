@@ -1,0 +1,12 @@
+{
+  "name": "roombook-server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "db:init": "tsx src/db/init.ts",
+    "seed": "tsx src/db/seed.ts"
+  }
+}
