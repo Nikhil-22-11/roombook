@@ -148,6 +148,24 @@ Configure these variables in the Railway service settings:
 
 On startup, `node server/dist/index.js` automatically creates `/data` if needed, initializes the SQLite schema (`CREATE TABLE IF NOT EXISTS`), and idempotently seeds the 6 rooms and 3 users without overwriting existing bookings. Health checks can target `GET /api/health`.
 
+## Diagnostic SQLite Database Export (Optional)
+
+For hosted environments without shell access (such as Render Free), you can enable an optional, read-only diagnostic export endpoint at `GET /api/internal/database/export`:
+
+1. Set `DATABASE_EXPORT_KEY` to a separate, high-entropy secret in your host environment variables. When `DATABASE_EXPORT_KEY` is unset, the endpoint is completely disabled (`404`).
+2. Download a consistent, sanitised SQLite snapshot (with `users.password_hash` replaced by `[REDACTED]`) using PowerShell:
+
+```powershell
+$ExportKey = Read-Host "Enter DATABASE_EXPORT_KEY" -AsSecureString
+$PlainKey = [System.Net.NetworkCredential]::new("", $ExportKey).Password
+Invoke-WebRequest `
+  -Uri "https://<your-app-domain>/api/internal/database/export" `
+  -Headers @{ Authorization = "Bearer $PlainKey" } `
+  -OutFile "roombook-export.db"
+```
+
+Never commit `DATABASE_EXPORT_KEY` or downloaded `roombook-export.db` files to Git.
+
 ## Development Time
 
 - **Actual development time**: _To be completed by developer_

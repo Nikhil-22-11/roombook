@@ -7,6 +7,7 @@ import { errorHandler } from './middleware/errorHandler.js';
 import { createAuthRouter } from './routes/auth.js';
 import { createRoomsRouter } from './routes/rooms.js';
 import { createBookingsRouter } from './routes/bookings.js';
+import { createInternalExportRouter } from './routes/internalExport.js';
 
 export function createApp(getDb: () => Database.Database) {
   const app = express();
@@ -26,6 +27,7 @@ export function createApp(getDb: () => Database.Database) {
   app.use('/api/auth', createAuthRouter(getDb));
   app.use('/api/rooms', createRoomsRouter(getDb));
   app.use('/api/bookings', createBookingsRouter(getDb));
+  app.use('/api/internal', createInternalExportRouter(getDb));
 
   // Ensure unknown /api/* endpoints always return JSON 404 rather than HTML
   app.use('/api', (_req, res) => {
