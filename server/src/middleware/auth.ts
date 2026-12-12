@@ -26,7 +26,14 @@ interface JwtPayload {
 }
 
 export function getJwtSecret(): string {
-  return process.env.JWT_SECRET || 'dev-only-roombook-secret-change-in-production';
+  const secret = process.env.JWT_SECRET?.trim();
+  if (secret) {
+    return secret;
+  }
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('JWT_SECRET environment variable must be set in production.');
+  }
+  return 'dev-only-roombook-secret-change-in-production';
 }
 
 export function signAuthToken(user: AuthUser): string {

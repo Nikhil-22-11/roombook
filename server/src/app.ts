@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import type Database from 'better-sqlite3';
@@ -9,6 +11,11 @@ import { createBookingsRouter } from './routes/bookings.js';
 export function createApp(getDb: () => Database.Database) {
   const app = express();
 
+  if (process.env.NODE_ENV === 'production') {
+    // Trust Railway's reverse proxy so Secure cookies and protocol detection work behind HTTPS
+    app.set('trust proxy', 1);
+  }
+
   app.use(express.json());
   app.use(cookieParser());
 
@@ -19,6 +26,31 @@ export function createApp(getDb: () => Database.Database) {
   app.use('/api/auth', createAuthRouter(getDb));
   app.use('/api/rooms', createRoomsRouter(getDb));
   app.use('/api/bookings', createBookingsRouter(getDb));
+
+  // Ensure unknown /api/* endpoints always return JSON 404 rather than HTML
+  app.use('/api', (_req, res) => {
+    res.status(404).json({
+      error: {
+        code: 'NOT_FOUND',
+        message: 'API endpoint not found.',
+      },
+    });
+  });
+
+  if (process.env.NODE_ENV === 'production') {
+    const distDir = path.resolve(process.cwd(), 'dist');
+    const indexHtml = path.join(distDir, 'index.html');
+    if (fs.existsSync(distDir)) {
+      app.use(express.static(distDir));
+      app.use((req, res, next) => {
+        if (req.method === 'GET' && !req.path.startsWith('/api')) {
+          res.sendFile(indexHtml);
+          return;
+        }
+        next();
+      });
+    }
+  }
 
   app.use(errorHandler);
 

@@ -123,6 +123,31 @@ npm test
 - **Known limitations**: Single-node SQLite concurrency relies on `BEGIN IMMEDIATE` serialization; no real-time WebSocket push (availability refreshes on navigation, booking creation, and cancellation).
 - **Intentionally excluded**: User registration, password recovery, OAuth, admin/room management, recurring bookings, room filters, email notifications, analytics, payments, dark mode, and booking editing.
 
+## Deployment on Railway
+
+RoomBook runs as a single Node.js service on Railway: Express serves both `/api/*` endpoints and the compiled Vite React frontend (`dist/`), backed by a persistent SQLite database on a Railway Volume.
+
+### 1. Service & Volume Setup
+1. Create a new Railway project from your GitHub repository.
+2. Attach a **Volume** to the service mounted at `/data`.
+3. Railway automatically injects `PORT`; Express listens on `0.0.0.0:$PORT`.
+
+### 2. Required Environment Variables
+Configure these variables in the Railway service settings:
+
+| Variable | Value | Notes |
+| :--- | :--- | :--- |
+| `NODE_ENV` | `production` | Enables static `dist/` serving, `trust proxy`, and `Secure` cookies |
+| `SQLITE_DB_PATH` | `/data/roombook.db` | Persists SQLite data on the Railway Volume |
+| `JWT_SECRET` | `<long-random-secret>` | Required in production; generate a strong random string |
+
+### 3. Build & Start Commands
+- **Install Command**: `npm install`
+- **Build Command**: `npm run build`
+- **Start Command**: `npm start`
+
+On startup, `node server/dist/index.js` automatically creates `/data` if needed, initializes the SQLite schema (`CREATE TABLE IF NOT EXISTS`), and idempotently seeds the 6 rooms and 3 users without overwriting existing bookings. Health checks can target `GET /api/health`.
+
 ## Development Time
 
 - **Actual development time**: _To be completed by developer_
